@@ -53,7 +53,7 @@ export default function ChatPage() {
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<
-    "profile" | "appearance" | "privacy" | "notifications" | "devices"
+    "profile" | "appearance" | "privacy" | "notifications" | "devices" | "help"
   >("profile");
   const [contactsOpen, setContactsOpen] = useState(false);
   const [newChatOpen, setNewChatOpen] = useState(false);

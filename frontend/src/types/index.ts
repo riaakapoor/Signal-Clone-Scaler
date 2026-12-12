@@ -1,5 +1,6 @@
 export type ThemeMode = "light" | "dark" | "system";
 export type NotificationPreviewMode = "full" | "name_only" | "none";
+export type PhoneNumberPrivacy = "everybody" | "nobody";
 export type OtpPurpose = "signup" | "login";
 export type MessageStatus = "sending" | "sent" | "delivered" | "read";
 export type WSStatus = "disconnected" | "connecting" | "connected" | "reconnecting";
@@ -30,6 +31,10 @@ export interface UserProfile {
   sound_enabled: boolean;
   theme: ThemeMode;
   default_disappearing_seconds: number;
+  phone_number_visibility: PhoneNumberPrivacy;
+  phone_number_discoverability: PhoneNumberPrivacy;
+  screen_lock_enabled: boolean;
+  screen_security_enabled: boolean;
   created_at: string;
 }
 
@@ -80,6 +85,10 @@ export interface UserUpdateInput {
   sound_enabled?: boolean;
   theme?: ThemeMode;
   default_disappearing_seconds?: number;
+  phone_number_visibility?: PhoneNumberPrivacy;
+  phone_number_discoverability?: PhoneNumberPrivacy;
+  screen_lock_enabled?: boolean;
+  screen_security_enabled?: boolean;
 }
 
 export interface ContactItem {

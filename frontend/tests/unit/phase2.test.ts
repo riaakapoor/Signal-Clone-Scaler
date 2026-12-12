@@ -23,6 +23,10 @@ const MOCK_AUTH: AuthResponse = {
     sound_enabled: true,
     theme: "dark",
     default_disappearing_seconds: 0,
+    phone_number_visibility: "everybody",
+    phone_number_discoverability: "everybody",
+    screen_lock_enabled: false,
+    screen_security_enabled: false,
     created_at: "2026-12-12T00:00:00Z",
   },
   session: {

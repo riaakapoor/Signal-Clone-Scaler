@@ -1,10 +1,13 @@
 "use client";
 
 import type { ChangeEvent, FormEvent, RefObject } from "react";
-import { Camera, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ApiError, contactsApi } from "@/lib/api";
+import { Camera, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { formatRelativeDateTime } from "@/lib/formatters";
 import type {
+  ContactItem,
   NotificationPreviewMode,
   SessionInfo,
   ThemeMode,
@@ -17,7 +20,8 @@ export type SettingsTab =
   | "appearance"
   | "privacy"
   | "notifications"
-  | "devices";
+  | "devices"
+  | "help";
 
 const DISAPPEARING_OPTIONS = [
   { label: "Off", value: 0 },
@@ -214,13 +218,90 @@ export function AppearanceSettingsPanel({
 
 export function PrivacySettingsPanel({
   user,
+  accessToken,
   onUpdate,
 }: {
   user: UserProfile;
+  accessToken: string | null;
   onUpdate: (updates: UserUpdateInput) => void;
 }) {
+  const [phoneSettingsOpen, setPhoneSettingsOpen] = useState(false);
+
   return (
     <div className="space-y-4">
+      <div className="rounded-xl border border-signal-border-light dark:border-signal-border-dark overflow-hidden">
+        <button
+          type="button"
+          aria-expanded={phoneSettingsOpen}
+          onClick={() => setPhoneSettingsOpen((open) => !open)}
+          className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-gray-50 dark:hover:bg-signal-surface-dark transition"
+        >
+          <span>
+            <span className="block text-sm font-medium">Phone Number</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">
+              {user.phone_number}
+            </span>
+          </span>
+          {phoneSettingsOpen ? (
+            <ChevronDown className="h-4 w-4 shrink-0" />
+          ) : (
+            <ChevronRight className="h-4 w-4 shrink-0" />
+          )}
+        </button>
+        {phoneSettingsOpen && (
+          <div className="space-y-3 border-t border-signal-border-light dark:border-signal-border-dark p-3">
+            <label className={`${preferenceClass} flex-wrap`}>
+              <span>
+                <span className="block text-sm font-medium">Who can see my number?</span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                  Your number is hidden from public profiles when set to Nobody.
+                </span>
+              </span>
+              <select
+                aria-label="Who can see my number?"
+                value={user.phone_number_visibility}
+                onChange={(event) =>
+                  onUpdate({
+                    phone_number_visibility: event.target.value as
+                      | "everybody"
+                      | "nobody",
+                  })
+                }
+                className={fieldClass}
+              >
+                <option value="everybody">Everybody</option>
+                <option value="nobody">Nobody</option>
+              </select>
+            </label>
+            <label className={`${preferenceClass} flex-wrap`}>
+              <span>
+                <span className="block text-sm font-medium">
+                  Who can find me by my number?
+                </span>
+                <span className="block text-xs text-gray-500 dark:text-gray-400">
+                  People can still find you by username or display name.
+                </span>
+              </span>
+              <select
+                aria-label="Who can find me by my number?"
+                value={user.phone_number_discoverability}
+                onChange={(event) =>
+                  onUpdate({
+                    phone_number_discoverability: event.target.value as
+                      | "everybody"
+                      | "nobody",
+                  })
+                }
+                className={fieldClass}
+              >
+                <option value="everybody">Everybody</option>
+                <option value="nobody">Nobody</option>
+              </select>
+            </label>
+          </div>
+        )}
+      </div>
+
       <label className={`${preferenceClass} cursor-pointer`}>
         <div>
           <div className="text-sm font-medium">Read Receipts</div>
@@ -273,7 +354,192 @@ export function PrivacySettingsPanel({
           ))}
         </select>
       </div>
+
+      <div className="space-y-3 rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+        <div>
+          <h4 className="text-sm font-semibold">App Security</h4>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            These preferences are saved to your account. This browser app cannot
+            enforce device-level locking or screenshot protection.
+          </p>
+        </div>
+        <AppSecurityToggle
+          label="Screen Lock"
+          description="Save your preference for an app screen lock."
+          checked={user.screen_lock_enabled}
+          onChange={(checked) => onUpdate({ screen_lock_enabled: checked })}
+        />
+        <AppSecurityToggle
+          label="Screen Security"
+          description="Save your preference for screen privacy."
+          checked={user.screen_security_enabled}
+          onChange={(checked) => onUpdate({ screen_security_enabled: checked })}
+        />
+      </div>
+
+      <BlockedContactsSettingsPanel accessToken={accessToken} />
     </div>
+  );
+}
+
+function AppSecurityToggle({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className={preferenceClass}>
+      <div>
+        <div className="text-sm font-medium">{label}</div>
+        <div className="text-xs text-gray-500 dark:text-gray-400">{description}</div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-label={label}
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+          checked
+            ? "bg-signal-blue/15 text-signal-blue"
+            : "bg-gray-100 text-gray-600 dark:bg-signal-surface-dark dark:text-gray-300"
+        }`}
+      >
+        <span>{checked ? "ON" : "OFF"}</span>
+        <span
+          aria-hidden="true"
+          className={`h-3 w-3 rounded-full ${checked ? "bg-signal-blue" : "bg-gray-400"}`}
+        />
+      </button>
+    </div>
+  );
+}
+
+function BlockedContactsSettingsPanel({
+  accessToken,
+}: {
+  accessToken: string | null;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [blockedContacts, setBlockedContacts] = useState<ContactItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadBlockedContacts = async () => {
+    if (!accessToken) {
+      setErrorMessage("Sign in again to view blocked contacts.");
+      return;
+    }
+
+    setIsOpen(true);
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const contacts = await contactsApi.list(accessToken);
+      setBlockedContacts(contacts.filter((contact) => contact.is_blocked));
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiError ? error.detail : "Failed to load blocked contacts."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggle = () => {
+    if (isOpen) {
+      setIsOpen(false);
+      setErrorMessage(null);
+      return;
+    }
+    void loadBlockedContacts();
+  };
+
+  const handleUnblock = async (contact: ContactItem) => {
+    if (!accessToken) return;
+    setErrorMessage(null);
+    try {
+      await contactsApi.update(accessToken, contact.contact_user_id, {
+        is_blocked: false,
+      });
+      setBlockedContacts((current) =>
+        current.filter((item) => item.contact_user_id !== contact.contact_user_id)
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof ApiError ? error.detail : "Failed to unblock contact."
+      );
+    }
+  };
+
+  return (
+    <section className="rounded-xl border border-signal-border-light dark:border-signal-border-dark overflow-hidden">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={handleToggle}
+        className="w-full flex items-center justify-between gap-3 p-3 text-left hover:bg-gray-50 dark:hover:bg-signal-surface-dark transition"
+      >
+        <span>
+          <span className="block text-sm font-medium">Blocked Contacts</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">
+            View and unblock people you have blocked.
+          </span>
+        </span>
+        {isOpen ? (
+          <ChevronDown className="h-4 w-4 shrink-0" />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0" />
+        )}
+      </button>
+      {isOpen && (
+        <div className="space-y-2 border-t border-signal-border-light dark:border-signal-border-dark p-3">
+          {errorMessage && (
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+              {errorMessage}
+            </p>
+          )}
+          {loading ? (
+            <p className="text-xs text-gray-500 dark:text-gray-400">Loading blocked contacts...</p>
+          ) : blockedContacts.length === 0 ? (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              You have no blocked contacts.
+            </p>
+          ) : (
+            blockedContacts.map((contact) => (
+              <div
+                key={contact.contact_user_id}
+                className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 dark:bg-signal-surface-dark p-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {contact.nickname || contact.user.display_name}
+                  </p>
+                  {contact.user.username && (
+                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                      @{contact.user.username}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleUnblock(contact)}
+                  className="shrink-0 rounded-lg border border-signal-border-light dark:border-signal-border-dark px-3 py-1.5 text-xs font-medium text-signal-blue hover:bg-signal-blue/10 transition"
+                >
+                  Unblock
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -403,6 +669,58 @@ export function LinkedDevicesPanel({
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+export function HelpSettingsPanel({ onInvite }: { onInvite: () => void }) {
+  return (
+    <div className="space-y-5">
+      <section className="space-y-3">
+        <h4 className="text-sm font-semibold">Frequently Asked Questions</h4>
+        <div className="space-y-3">
+          <article className="rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+            <h5 className="text-sm font-medium">How do I verify my account?</h5>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              OTP delivery is mocked in development. The code appears in the
+              request response and backend console; no SMS is sent.
+            </p>
+          </article>
+          <article className="rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+            <h5 className="text-sm font-medium">Are my messages end-to-end encrypted?</h5>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              No. This educational clone does not implement end-to-end encryption.
+            </p>
+          </article>
+          <article className="rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+            <h5 className="text-sm font-medium">What do Screen Lock and Screen Security do?</h5>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              They save account preferences only. This browser app cannot lock
+              your device or guarantee screenshot protection.
+            </p>
+          </article>
+          <article className="rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+            <h5 className="text-sm font-medium">How can I unblock someone?</h5>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Open Settings, choose Privacy, expand Blocked Contacts, then select
+              Unblock beside the person.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section className="rounded-xl border border-signal-border-light dark:border-signal-border-dark p-3">
+        <h4 className="text-sm font-semibold">Invite Friends</h4>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+          Share this app link with someone you would like to message.
+        </p>
+        <button
+          type="button"
+          onClick={onInvite}
+          className="mt-3 rounded-lg bg-signal-blue px-3 py-2 text-xs font-semibold text-white hover:bg-signal-blue-hover transition"
+        >
+          Invite Friends
+        </button>
+      </section>
     </div>
   );
 }

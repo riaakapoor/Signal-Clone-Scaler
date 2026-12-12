@@ -55,6 +55,71 @@ async def test_dev_otp_hidden_outside_development(
     assert resp.json()["dev_otp"] is None
 
 
+@pytest.mark.asyncio
+async def test_user_privacy_preferences_are_saved_and_enforced(client: AsyncClient):
+    owner = await _signup_helper(client, "+15551110001", "Privacy Owner", "owner")
+    target = await _signup_helper(client, "+15551110002", "Privacy Target", "target")
+    target_headers = {"Authorization": f"Bearer {target['access_token']}"}
+    owner_headers = {"Authorization": f"Bearer {owner['access_token']}"}
+
+    updated = await client.patch(
+        "/api/v1/users/me",
+        headers=target_headers,
+        json={
+            "phone_number_visibility": "nobody",
+            "phone_number_discoverability": "nobody",
+            "screen_lock_enabled": True,
+            "screen_security_enabled": True,
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["phone_number_visibility"] == "nobody"
+    assert updated.json()["phone_number_discoverability"] == "nobody"
+    assert updated.json()["screen_lock_enabled"] is True
+    assert updated.json()["screen_security_enabled"] is True
+
+    saved_preferences = await client.get(
+        "/api/v1/users/me",
+        headers=target_headers,
+    )
+    assert saved_preferences.status_code == 200
+    assert saved_preferences.json()["phone_number_visibility"] == "nobody"
+    assert saved_preferences.json()["screen_lock_enabled"] is True
+
+    phone_search = await client.get(
+        "/api/v1/users/search",
+        params={"q": "+15551110002"},
+        headers=owner_headers,
+    )
+    assert phone_search.status_code == 200
+    assert all(user["id"] != target["user"]["id"] for user in phone_search.json())
+
+    username_search = await client.get(
+        "/api/v1/users/search",
+        params={"q": "target"},
+        headers=owner_headers,
+    )
+    matching_target = next(
+        user for user in username_search.json() if user["id"] == target["user"]["id"]
+    )
+    assert matching_target["phone_number"] == ""
+
+    phone_contact = await client.post(
+        "/api/v1/contacts",
+        headers=owner_headers,
+        json={"phone_number": "+15551110002"},
+    )
+    assert phone_contact.status_code == 404
+
+    username_contact = await client.post(
+        "/api/v1/contacts",
+        headers=owner_headers,
+        json={"username": "target"},
+    )
+    assert username_contact.status_code == 201
+    assert username_contact.json()["user"]["phone_number"] == ""
+
+
 def test_production_settings_reject_default_or_short_jwt_secret():
     with pytest.raises(ValueError, match="Production requires"):
         Settings(

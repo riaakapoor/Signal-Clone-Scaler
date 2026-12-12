@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_user
 from app.models import User
-from app.schemas.user import PublicUserOut, UserOut, UserUpdateIn
+from app.schemas.user import PublicUserOut, UserOut, UserUpdateIn, to_public_user_out
 from app.services.auth_service import normalize_username
 from app.services.storage_service import (
     delete_avatar_by_url,
@@ -62,6 +62,10 @@ async def update_me(
         "sound_enabled",
         "theme",
         "default_disappearing_seconds",
+        "phone_number_visibility",
+        "phone_number_discoverability",
+        "screen_lock_enabled",
+        "screen_security_enabled",
     ):
         if field in updates and updates[field] is not None:
             setattr(current_user, field, updates[field])
@@ -122,7 +126,10 @@ async def search_users(
             .where(
                 User.id != current_user.id,
                 or_(
-                    User.phone_number.ilike(pattern, escape="\\"),
+                    and_(
+                        User.phone_number_discoverability == "everybody",
+                        User.phone_number.ilike(pattern, escape="\\"),
+                    ),
                     User.username.ilike(pattern, escape="\\"),
                     User.display_name.ilike(pattern, escape="\\"),
                 ),
@@ -131,4 +138,4 @@ async def search_users(
             .limit(20)
         )
     ).all()
-    return [PublicUserOut.model_validate(u) for u in users]
+    return [to_public_user_out(user) for user in users]

@@ -14,7 +14,7 @@ from app.schemas.chat import (
     MessageOut,
     MessageReceiptDetailOut,
 )
-from app.schemas.user import PublicUserOut
+from app.schemas.user import to_public_user_out
 from app.services.chat_service import (
     _build_message_out,
     _get_active_member,
@@ -499,7 +499,7 @@ async def get_message_receipt_details(
     return [
         MessageReceiptDetailOut(
             recipient_id=receipt.recipient_id,
-            user=PublicUserOut.model_validate(user),
+            user=to_public_user_out(user),
             delivered_at=receipt.delivered_at,
             read_at=receipt.read_at,
         )

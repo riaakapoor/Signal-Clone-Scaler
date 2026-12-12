@@ -9,7 +9,9 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    false,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,6 +51,18 @@ class User(Base):
     sound_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     theme: Mapped[str] = mapped_column(String(16), nullable=False, default="system")
     default_disappearing_seconds: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    phone_number_visibility: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="everybody", server_default=text("'everybody'")
+    )
+    phone_number_discoverability: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="everybody", server_default=text("'everybody'")
+    )
+    screen_lock_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    screen_security_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

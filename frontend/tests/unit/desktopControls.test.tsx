@@ -29,6 +29,10 @@ const ALICE: UserProfile = {
   sound_enabled: true,
   theme: "light",
   default_disappearing_seconds: 0,
+  phone_number_visibility: "everybody",
+  phone_number_discoverability: "everybody",
+  screen_lock_enabled: false,
+  screen_security_enabled: false,
   created_at: "2026-12-12T10:00:00Z",
 };
 

@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, Laptop, LogOut, Palette, Shield, User as UserIcon, X } from "lucide-react";
+import {
+  Bell,
+  CircleHelp,
+  Laptop,
+  LogOut,
+  Palette,
+  Shield,
+  User as UserIcon,
+  X,
+} from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop";
 import {
@@ -11,6 +20,7 @@ import {
 import { useAuthStore } from "@/store/useAuthStore";
 import {
   AppearanceSettingsPanel,
+  HelpSettingsPanel,
   LinkedDevicesPanel,
   NotificationsSettingsPanel,
   ProfileSettingsPanel,
@@ -26,6 +36,41 @@ interface SettingsModalProps {
   onLoggedOut: () => void;
 }
 
+export async function shareInviteLink(
+  inviteUrl: string
+): Promise<"shared" | "copied" | "cancelled"> {
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({
+        title: "Signal Clone",
+        text: "Join me on Signal Clone.",
+        url: inviteUrl,
+      });
+      return "shared";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return "cancelled";
+      }
+    }
+  }
+
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(inviteUrl);
+  } else {
+    const input = document.createElement("textarea");
+    input.value = inviteUrl;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    if (!copied) throw new Error("Clipboard access is unavailable.");
+  }
+  return "copied";
+}
+
 export function SettingsModal({
   isOpen,
   initialTab = "profile",
@@ -34,6 +79,7 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const {
     user,
+    accessToken,
     sessions,
     updateProfile,
     uploadAvatar,
@@ -174,6 +220,20 @@ export function SettingsModal({
     setBrowserPerm(permission);
   };
 
+  const handleInviteFriends = async () => {
+    setStatusMsg(null);
+    setErrorMsg(null);
+    try {
+      const result = await shareInviteLink(window.location.origin);
+      if (result === "shared") setStatusMsg("Invite shared.");
+      if (result === "copied") setStatusMsg("Invite link copied.");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : "Unable to share or copy the invite link."
+      );
+    }
+  };
+
   const handleRevokeSession = async (session: (typeof sessions)[number]) => {
     try {
       await revokeSession(session.id);
@@ -198,6 +258,7 @@ export function SettingsModal({
     { id: "privacy", label: "Privacy", icon: <Shield className="h-4 w-4" /> },
     { id: "notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
     { id: "devices", label: "Linked Devices", icon: <Laptop className="h-4 w-4" /> },
+    { id: "help", label: "Help", icon: <CircleHelp className="h-4 w-4" /> },
   ];
 
   return (
@@ -305,6 +366,7 @@ export function SettingsModal({
             {activeTab === "privacy" && (
               <PrivacySettingsPanel
                 user={user}
+                accessToken={accessToken}
                 onUpdate={(updates) => handleQuickSetting(updates)}
               />
             )}
@@ -321,6 +383,9 @@ export function SettingsModal({
                 sessions={sessions}
                 onRevokeSession={handleRevokeSession}
               />
+            )}
+            {activeTab === "help" && (
+              <HelpSettingsPanel onInvite={handleInviteFriends} />
             )}
           </div>
         </div>

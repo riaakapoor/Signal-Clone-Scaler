@@ -28,7 +28,7 @@ from app.schemas.chat import (
     ReactionSummaryOut,
     ReceiptsSummaryOut,
 )
-from app.schemas.user import PublicUserOut
+from app.schemas.user import to_public_user_out
 from app.ws.manager import ws_manager
 
 
@@ -93,7 +93,7 @@ async def _build_reaction_summaries(
         ReactionSummaryOut(
             emoji=emoji,
             count=len(users),
-            users=[PublicUserOut.model_validate(user) for user in users],
+            users=[to_public_user_out(user) for user in users],
             reacted_by_me=viewer_id is not None
             and any(user.id == viewer_id for user in users),
         )
@@ -293,7 +293,7 @@ async def hydrate_conversation_out(
             nickname=nicknames.get(u.id),
             last_read_message_seq=m.last_read_message_seq,
             joined_at=m.joined_at,
-            user=PublicUserOut.model_validate(u),
+            user=to_public_user_out(u),
         )
         for m, u in member_rows
     ]

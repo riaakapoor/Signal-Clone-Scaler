@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Contact, User
 from app.schemas.contact import ContactAddIn, ContactOut, ContactUpdateIn
-from app.schemas.user import PublicUserOut
+from app.schemas.user import to_public_user_out
 from app.services.auth_service import normalize_phone_number, normalize_username
 from app.ws.manager import ws_manager
 
@@ -17,7 +17,7 @@ def _to_contact_out(contact: Contact, target_user: User) -> ContactOut:
         is_blocked=contact.is_blocked,
         is_favorite=contact.is_favorite,
         is_online=ws_manager.is_online(target_user.id),
-        user=PublicUserOut.model_validate(target_user),
+        user=to_public_user_out(target_user),
         created_at=contact.created_at,
         updated_at=contact.updated_at,
     )
@@ -47,6 +47,11 @@ async def add_contact(
     elif payload.phone_number:
         phone = normalize_phone_number(payload.phone_number)
         target_user = await db.scalar(select(User).where(User.phone_number == phone))
+        if (
+            target_user is not None
+            and target_user.phone_number_discoverability == "nobody"
+        ):
+            target_user = None
     elif payload.username:
         uname = normalize_username(payload.username)
         if uname:

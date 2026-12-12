@@ -18,6 +18,12 @@ logger = logging.getLogger("alembic.env")
 config = context.config
 target_metadata = Base.metadata
 BASELINE_REVISION = "initial_schema"
+PRIVACY_ADDITION_COLUMNS = {
+    "phone_number_visibility",
+    "phone_number_discoverability",
+    "screen_lock_enabled",
+    "screen_security_enabled",
+}
 
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
@@ -58,18 +64,43 @@ def _stamp_existing_schema(connection) -> None:
         opts={"compare_server_default": True},
     )
     differences = compare_metadata(migration_context, target_metadata)
-    if differences:
+    if differences and not _is_pre_privacy_schema(differences):
         raise RuntimeError(
             "Cannot baseline an unversioned database because its schema differs "
             f"from the current models: {differences}. Back up the database and "
             "review it before migrating."
         )
 
+    baseline_revision = (
+        BASELINE_REVISION if differences else ScriptDirectory.from_config(config).get_current_head()
+    )
     migration_context.stamp(
         ScriptDirectory.from_config(config),
-        BASELINE_REVISION,
+        baseline_revision,
     )
-    logger.info("Validated and baselined the existing application schema.")
+    logger.info("Validated and baselined the existing application schema at %s.", baseline_revision)
+
+
+def _is_pre_privacy_schema(differences: list[object]) -> bool:
+    if len(differences) != len(PRIVACY_ADDITION_COLUMNS):
+        return False
+
+    missing_columns: set[str] = set()
+    for difference in differences:
+        if (
+            not isinstance(difference, tuple)
+            or len(difference) < 4
+            or difference[0] != "add_column"
+            or difference[2] != "users"
+        ):
+            return False
+        column = difference[3]
+        column_name = getattr(column, "name", None)
+        if column_name not in PRIVACY_ADDITION_COLUMNS:
+            return False
+        missing_columns.add(column_name)
+
+    return missing_columns == PRIVACY_ADDITION_COLUMNS
 
 
 def run_migrations(connection) -> None:

@@ -12,11 +12,13 @@ Run commands from the `backend` directory:
 ```
 
 The application startup uses the same Alembic upgrade path. A fresh database
-receives the initial migration. For an existing database without an Alembic
-version row, startup first checks that its application tables and reflected
-schema match the current models. It then records the initial revision without
-recreating or dropping those tables. An incomplete or different schema is
-rejected for manual review; the migration code does not reset or overwrite it.
+receives the initial migration. For an existing database without an Alembic version row, startup validates the
+application tables and reflected schema before adopting it. A schema matching
+the current models is stamped at the current revision. A complete schema from
+the original revision that is missing only the four newer user privacy columns
+is stamped at the original revision, then upgraded additively. Incomplete or
+unexpected schemas are rejected for manual review; the migration code does not
+reset or overwrite user data.
 
 The initial revision's downgrade is intentionally disabled because reversing
 it would drop every application table. Before applying future schema changes to
@@ -30,7 +32,7 @@ SQLite enforces the declared foreign keys on application connections.
 
 | Table | Primary key and important columns | Foreign keys and important rules |
 |---|---|---|
-| `users` | `id`; unique `phone_number`; nullable unique `username`; profile, presence, notification, privacy, theme, and disappearing-message preferences | Check constraints restrict `notification_preview` to `full`, `name_only`, or `none`, and `theme` to `light`, `dark`, or `system`. |
+| `users` | `id`; unique `phone_number`; nullable unique `username`; profile, presence, notification, privacy, theme, and disappearing-message preferences. Phone visibility/discoverability are `everybody` or `nobody`; screen lock/security are saved account preferences. | Check constraints restrict `notification_preview` to `full`, `name_only`, or `none`, and `theme` to `light`, `dark`, or `system`. |
 | `otp_codes` | `id`; phone number, hashed code, purpose, attempts, expiry, consumption time | Purpose is checked to be `signup` or `login`. Indexed by `(phone_number, created_at)`. Phone is stored directly; there is no user foreign key. |
 | `sessions` | `id`; user, unique refresh-token hash, device details, active/expiry/revocation timestamps | `user_id → users.id ON DELETE CASCADE`. Indexed by `user_id`. |
 | `contacts` | `id`; owner, target, optional nickname, blocked/favorite flags | `owner_user_id → users.id` and `contact_user_id → users.id`, both cascading. Unique `(owner_user_id, contact_user_id)`; check prevents self-contact; indexed by owner. Contact relationships are directional. |
