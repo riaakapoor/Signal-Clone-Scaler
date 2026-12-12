@@ -36,6 +36,7 @@ def create_app(manage_db_lifecycle: bool = True) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
+	        allow_origin_regex=r"^https://signal-clone-scaler(?:-[a-z0-9-]+)?-ria2859beai24-6046s-projects\.vercel\.app$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
