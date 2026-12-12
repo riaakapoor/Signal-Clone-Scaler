@@ -124,7 +124,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md rounded-2xl border border-signal-border-light dark:border-signal-border-dark bg-white dark:bg-signal-sidebar-dark p-7 shadow-lg">
         <div className="flex flex-col items-center text-center mb-6">
           <AppBrandMark className="h-14 w-14 shadow-sm mb-3" />
-          <h1 className="text-xl font-bold tracking-tight">Private Messenger</h1>
+          <h1 className="text-xl font-bold tracking-tight">Signal</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
             Independent demo, not affiliated with Signal
           </p>

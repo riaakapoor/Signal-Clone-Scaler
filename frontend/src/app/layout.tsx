@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Private Messenger",
+  title: "Signal",
   description: "An independent messaging demo, not affiliated with Signal.",
 };
 

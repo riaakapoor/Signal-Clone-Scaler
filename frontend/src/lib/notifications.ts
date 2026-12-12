@@ -12,7 +12,7 @@ export function formatNotificationContent(
   messageBody: string | null
 ): NotificationContent {
   if (previewMode === "none") {
-    return { title: "Private Messenger", body: "New message" };
+    return { title: "Signal", body: "New message" };
   }
   const sourceTitle = conversationTitle
     ? `${senderName} in ${conversationTitle}`

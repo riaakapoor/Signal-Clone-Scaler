@@ -152,7 +152,7 @@ export default function ChatPage() {
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.title =
-        totalUnread > 0 ? `(${totalUnread}) Private Messenger` : "Private Messenger";
+        totalUnread > 0 ? `(${totalUnread})Signal` : "Signal";
     }
   }, [totalUnread]);
 
