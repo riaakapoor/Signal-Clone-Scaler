@@ -48,13 +48,17 @@ def create_engine_and_sessionmaker(
     database_url: str,
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
     _ensure_sqlite_parent_dir(database_url)
+
     kwargs: dict = {
         "echo": False,
         "future": True,
-        "connect_args": {"check_same_thread": False},
     }
-    if database_url.startswith("sqlite") and ":memory:" not in database_url:
-        kwargs["poolclass"] = NullPool
+
+    if database_url.startswith("sqlite"):
+        kwargs["connect_args"] = {"check_same_thread": False}
+
+        if ":memory:" not in database_url:
+            kwargs["poolclass"] = NullPool
 
     engine = create_async_engine(database_url, **kwargs)
     configure_sqlite_engine(engine)
@@ -66,7 +70,6 @@ def create_engine_and_sessionmaker(
         autoflush=False,
     )
     return engine, session_factory
-
 
 engine, AsyncSessionLocal = create_engine_and_sessionmaker(settings.DATABASE_URL)
 
@@ -104,12 +107,22 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def check_db_health(session: AsyncSession) -> dict[str, str | bool]:
-    fk_res = await session.execute(text("PRAGMA foreign_keys;"))
-    wal_res = await session.execute(text("PRAGMA journal_mode;"))
-    fk_enabled = bool(fk_res.scalar())
-    journal_mode = str(wal_res.scalar() or "").lower()
+    dialect = session.get_bind().dialect.name
+
+    if dialect == "sqlite":
+        fk_res = await session.execute(text("PRAGMA foreign_keys;"))
+        wal_res = await session.execute(text("PRAGMA journal_mode;"))
+
+        return {
+            "connected": True,
+            "foreign_keys": bool(fk_res.scalar()),
+            "journal_mode": str(wal_res.scalar() or "").lower(),
+        }
+
+    await session.execute(text("SELECT 1"))
+
     return {
         "connected": True,
-        "foreign_keys": fk_enabled,
-        "journal_mode": journal_mode,
+        "foreign_keys": True,
+        "journal_mode": "not_applicable",
     }
