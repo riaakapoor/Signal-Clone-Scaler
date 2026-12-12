@@ -127,7 +127,7 @@ async def request_otp(
     await db.commit()
 
     dev_otp: str | None = None
-    if settings.is_development:
+    if settings.is_development or settings.SHOW_DEV_OTP:
         dev_otp = code
         logger.info("[DEV OTP] phone=%s purpose=%s code=%s", phone, purpose, code)
 
