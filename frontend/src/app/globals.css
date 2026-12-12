@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #3a76f0;
+  outline-offset: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+::selection {
+  background: #e8eeff;
+  color: #17233c;
+}
+
+/* Signal-inspired subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.45);
+}
+
+.message-action-area,
+.message-info-action-area {
+  opacity: 1;
+  transition: opacity 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .message-action-area,
+  .message-info-action-area {
+    opacity: 0;
+  }
+
+  .group:hover .message-action-area,
+  .group:hover .message-info-action-area,
+  .message-action-area:focus-within,
+  .message-info-action-area:focus-within {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .message-action-area,
+  .message-info-action-area {
+    display: none;
+  }
+
+  .message-actions-open .message-action-area,
+  .message-actions-open .message-info-action-area,
+  .message-action-area:focus-within,
+  .message-info-action-area:focus-within {
+    display: flex;
+  }
+}
