@@ -59,6 +59,9 @@ def create_engine_and_sessionmaker(
 
         if ":memory:" not in database_url:
             kwargs["poolclass"] = NullPool
+    else:
+        kwargs["pool_pre_ping"] = True
+        kwargs["pool_recycle"] = 300
 
     engine = create_async_engine(database_url, **kwargs)
     configure_sqlite_engine(engine)
