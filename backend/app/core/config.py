@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     OTP_EXPIRE_SECONDS: int = 300
     OTP_MAX_ATTEMPTS: int = 5
+    SHOW_DEV_OTP: bool = False
 
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/signal.db"
     UPLOAD_DIR: Path = Path("./uploads")
