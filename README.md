@@ -311,11 +311,19 @@ Some local test runs displayed non-blocking Starlette deprecation warnings, an a
 
 ## Screenshots
 
-Add genuine screenshots of the running application here before submission if screenshots are required. Suggested screenshots include:
+The following screenshots show the implemented application interface and features.
 
-- Login and registration.
-- Main chat interface.
-- Direct and group conversations.
-- Privacy and security settings.
+### Login and Registration
+![Login and Registration](screenshots/login.png)
 
-Do not use mockups or generated images as evidence of implemented functionality.
+### Main Chat Interface
+![Main Chat Interface](screenshots/chat.png)
+
+### Direct Conversation
+![Direct Conversation](screenshots/direct-chat.png)
+
+### Group Conversation
+![Group Conversation](screenshots/group-chat.png)
+
+### Privacy and Security Settings
+![Privacy and Security Settings](screenshots/privacy-settings.png)
